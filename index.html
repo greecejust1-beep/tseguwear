@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bakery Inventory & Recipe Management System</title>
+    <!-- Tailwind CSS for Modern UI -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex flex-col justify-between">
+
+    <!-- 1. Login Screen -->
+    <div id="login-screen" class="flex-grow flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full border border-slate-100">
+            <div class="text-center mb-6">
+                <div class="bg-amber-100 text-amber-800 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-bold">🎂</div>
+                <h1 class="text-2xl font-bold text-slate-800">Bakery Cloud Control</h1>
+                <p class="text-sm text-slate-500 mt-1">Version 5 - Import, Edit & Delete Edition</p>
+            </div>
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="mb-4">
+                    <label class="block text-slate-700 font-semibold mb-1.5 text-sm">Username</label>
+                    <input type="text" id="username" class="w-full px-4 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 bg-slate-50" placeholder="admin" required>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-slate-700 font-semibold mb-1.5 text-sm">Password</label>
+                    <input type="password" id="password" class="w-full px-4 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 bg-slate-50" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl transition duration-200 shadow-md shadow-amber-600/20">
+                    Secure Login
+                </button>
+                <p id="login-error" class="text-red-500 text-center text-sm mt-3 hidden">❌ Invalid Username or Password!</p>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Main Dashboard -->
+    <div id="main-dashboard" class="hidden flex-grow container mx-auto p-4 lg:p-6">
+        <!-- Top Navigation Bar -->
+        <div class="flex justify-between items-center bg-white p-4 rounded-2xl shadow-sm mb-6 border-l-4 border-amber-500">
+            <div>
+                <h2 class="text-xl font-bold text-slate-800">Welcome back, Admin 👋</h2>
+                <div class="flex items-center space-x-2 mt-0.5">
+                    <span class="w-2 h-2 bg-emerald-500 rounded-full animate-ping"></span>
+                    <p class="text-xs text-emerald-600 font-semibold">Live Server Connected</p>
+                </div>
+            </div>
+            <button onclick="handleLogout()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1.5 px-4 text-xs rounded-xl transition">
+                Logout
+            </button>
+        </div>
+
+        <!-- Excel / CSV Bulk Import Section -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <h3 class="text-base font-bold text-slate-800 flex items-center">📥 Bulk Import Data (CSV File)</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Upload a comma-separated CSV file to add multiple items instantly.</p>
+                <div class="mt-3 flex items-center space-x-3">
+                    <input type="file" id="csv-file-input" accept=".csv" class="text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 cursor-pointer">
+                    <button onclick="importCSVData()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold py-2 px-4 rounded-xl transition">Process File</button>
+                </div>
+            </div>
+            <div class="bg-amber-50/50 p-3 rounded-xl border border-amber-100 text-xs text-amber-900 space-y-1">
+                <p class="font-bold">💡 CSV File Layout Formats:</p>
+                <p><strong>For Raw Materials:</strong> <code>material,code,name,unit,initial_qty</code></p>
+                <p><strong>For Recipes:</strong> <code>recipe,recipe_code,recipe_name,mat_code,req_qty</code></p>
+                <button onclick="downloadSampleCSV()" class="text-amber-700 underline font-bold mt-1 block hover:text-amber-900">Download Template CSV File</button>
+            </div>
+        </div>
+
+        <!-- Main Grid Content -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Panel: Input Forms -->
+            <div class="space-y-6">
+                <!-- Add Raw Material -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                    <h3 id="form-mat-title" class="text-base font-bold text-slate-800 mb-3 flex items-center">📦 Add Raw Material</h3>
+                    <form id="raw-material-form" onsubmit="addRawMaterial(event)">
+                        <input type="hidden" id="edit-mat-index" value="">
+                        <div class="grid grid-cols-2 gap-2 mb-2">
+                            <input type="text" id="mat-code" placeholder="Code (e.g., RM-001)" class="p-2 border rounded-xl text-sm bg-slate-50 focus:outline-amber-500" required>
+                            <input type="text" id="mat-name" placeholder="Name (e.g., Flour)" class="p-2 border rounded-xl text-sm bg-slate-50 focus:outline-amber-500" required>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mb-3">
+                            <select id="mat-unit" class="p-2 border rounded-xl text-sm bg-slate-50">
+                                <option value="kg">Kilogram (kg)</option>
+                                <option value="g">Gram (g)</option>
+                                <option value="L">Liter (L)</option>
+                                <option value="Pcs">Pieces (Pcs)</option>
+                            </select>
+                            <input type="number" step="any" id="mat-qty" placeholder="Quantity" class="p-2 border rounded-xl text-sm bg-slate-50 focus:outline-amber-500" required>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button type="submit" id="btn-mat-save" class="flex-grow bg-slate-800 hover:bg-slate-900 text-white py-2 rounded-xl text-sm font-semibold transition">Save Material</button>
+                            <button type="button" id="btn-mat-cancel" onclick="cancelMatEdit()" class="hidden bg-slate-200 text-slate-700 py-2 px-3 rounded-xl text-sm transition">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Create Recipe -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                    <h3 id="form-recipe-title" class="text-base font-bold text-slate-800 mb-3 flex items-center">🍰 Create New Recipe (Per 1 Zur)</h3>
+                    <form id="recipe-form" onsubmit="addRecipe(event)">
+                        <input type="hidden" id="edit-recipe-index" value="">
+                        <div class="grid grid-cols-2 gap-2 mb-3">
+                            <input type="text" id="cake-code" placeholder="Recipe Code (e.g., PRM-001)" class="p-2 border rounded-xl text-sm bg-slate-50 focus:outline-amber-500" required>
+                            <input type="text" id="cake-name" placeholder="Cake Name (e.g., English Cake)" class="p-2 border rounded-xl text-sm bg-slate-50 focus:outline-amber-500" required>
+                        </div>
+                        <div id="recipe-ingredients-inputs" class="space-y-2 mb-3 max-h-48 overflow-y-auto pr-1">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                        <div class="flex space-x-2">
+                            <button type="submit" id="btn-recipe-save" class="flex-grow bg-amber-600 hover:bg-amber-700 text-white py-2 rounded-xl text-sm font-semibold transition">Save Recipe</button>
+                            <button type="button" id="btn-recipe-cancel" onclick="cancelRecipeEdit()" class="hidden bg-slate-200 text-slate-700 py-2 px-3 rounded-xl text-sm transition">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Daily Production Input -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                    <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center">📊 Daily Production (Rounds/Zur Done)</h3>
+                    <form id="production-form" onsubmit="calculateProduction(event)">
+                        <div id="production-inputs" class="space-y-3 mb-4">
+                            <p class="text-sm text-slate-400 italic">Please register a recipe first</p>
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-sm font-semibold transition">Deduct & Calculate Stock</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Panel: Tables, Displays, & Daily Reports -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Stock Status Table -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 overflow-x-auto">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-base font-bold text-slate-800">🌐 Real-Time Inventory Status</h3>
+                        <div class="flex space-x-2">
+                            <button onclick="loadSampleData()" class="text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded-lg hover:bg-amber-200 transition">Load English Cake Setup</button>
+                            <button onclick="clearAllData()" class="text-xs text-red-500 hover:underline">Reset All</button>
+                        </div>
+                    </div>
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 border-b border-slate-100">
+                                <th class="p-3">Code</th>
+                                <th class="p-3">Material Name</th>
+                                <th class="p-3">Initial</th>
+                                <th class="p-3">Current Stock</th>
+                                <th class="p-3 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-table-body">
+                            <!-- Populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Daily Activity History Log View (Select Date Reports) -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 border-b border-slate-100 pb-3 mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">📅 Daily Production & Restock History Logs</h3>
+                            <p class="text-xs text-slate-400">Select a date to view historical ledger activity</p>
+                        </div>
+                        <input type="date" id="report-date-picker" onchange="renderHistoryLogs()" class="p-2 border rounded-xl text-sm bg-slate-50 font-semibold text-slate-700 focus:outline-amber-500">
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-emerald-50/40 p-4 rounded-xl border border-emerald-100/50">
+                            <h4 class="text-xs font-bold text-emerald-800 uppercase tracking-wider mb-2">🍞 Baked Batches (Production)</h4>
+                            <ul id="history-production-list" class="text-sm space-y-1.5 text-slate-600"></ul>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/60">
+                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">➕ Raw Materials Restocked</h4>
+                            <ul id="history-restock-list" class="text-sm space-y-1.5 text-slate-600"></ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Registered Recipes List -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                    <h3 class="text-base font-bold text-slate-800 mb-3">📖 Saved Recipes (Required per 1 Zur)</h3>
+                    <div id="recipes-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Recipe Cards Go Here -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white text-center py-4 text-xs text-slate-400 shadow-inner mt-6">
+        © 2026 Bakery Management System V5 (English Server - Data Modification Edition)
+    </footer>
+
+    <!-- Firebase Logic Script -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            databaseURL: "https://cake-bakery-inventory-default-rtdb.firebaseio.com/"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        const AUTH = { username: "admin", password: "123" };
+
+        let inventory = [];
+        let recipes = [];
+        let logs = [];
+
+        const todayStr = new Date().toLocaleDateString('sv');
+        document.getElementById('report-date-picker').value = todayStr;
+
+        onValue(ref(db, 'bakery_data_v5'), (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                inventory = data.inventory || [];
+                recipes = data.recipes || [];
+                logs = data.logs || [];
+            } else {
+                inventory = [];
+                recipes = [];
+                logs = [];
+            }
+            updateUI();
+            renderHistoryLogs();
+        });
+
+        function saveToCloud() {
+            set(ref(db, 'bakery_data_v5'), {
+                inventory: inventory,
+                recipes: recipes,
+                logs: logs
+            });
+        }
+
+        // Auth Screens
+        window.handleLogin = function(e) {
+            e.preventDefault();
+            const userIn = document.getElementById('username').value;
+            const passIn = document.getElementById('password').value;
+            if(userIn === AUTH.username && passIn === AUTH.password) {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-dashboard').classList.remove('hidden');
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        window.handleLogout = function() {
+            document.getElementById('main-dashboard').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+
+        // Add / Edit Raw Material
+        window.addRawMaterial = function(e) {
+            e.preventDefault();
+            const code = document.getElementById('mat-code').value.trim().toUpperCase();
+            const name = document.getElementById('mat-name').value.trim();
+            const unit = document.getElementById('mat-unit').value;
+            const qty = parseFloat(document.getElementById('mat-qty').value);
+            const currentDateStamp = document.getElementById('report-date-picker').value;
+            const editIndex = document.getElementById('edit-mat-index').value;
+
+            if (editIndex !== "") {
+                // Update existing item
+                inventory[parseInt(editIndex)] = { code, name, unit, initial: qty, current: qty };
+                cancelMatEdit();
+            } else {
+                // Insert new item
+                const existing = inventory.find(item => item.code === code);
+                if(existing) {
+                    existing.initial += qty;
+                    existing.current += qty;
+                } else {
+                    inventory.push({ code, name, unit, initial: qty, current: qty });
+                }
+                logs.push({ date: currentDateStamp, type: "restock", details: `${name} (${code}) added: +${qty} ${unit}` });
+            }
+
+            document.getElementById('raw-material-form').reset();
+            saveToCloud();
+        }
+
+        // Edit Raw Material Command Trigger
+        window.editMaterial = function(index) {
+            const item = inventory[index];
+            document.getElementById('edit-mat-index').value = index;
+            document.getElementById('mat-code').value = item.code;
+            document.getElementById('mat-name').value = item.name;
+            document.getElementById('mat-unit').value = item.unit;
+            document.getElementById('mat-qty').value = item.current;
+
+            document.getElementById('form-mat-title').innerText = "📝 Edit Raw Material";
+            document.getElementById('btn-mat-save').innerText = "Update Material";
+            document.getElementById('btn-mat-cancel').classList.remove('hidden');
+        }
+
+        window.cancelMatEdit = function() {
+            document.getElementById('edit-mat-index').value = "";
+            document.getElementById('raw-material-form').reset();
+            document.getElementById('form-mat-title').innerText = "📦 Add Raw Material";
+            document.getElementById('btn-mat-save').innerText = "Save Material";
+            document.getElementById('btn-mat-cancel').classList.add('hidden');
+        }
+
+        // Delete Raw Material Command
+        window.deleteMaterial = function(index) {
+            if(confirm(`Are you sure you want to delete "${inventory[index].name}"? This might impact recipes using it.`)) {
+                inventory.splice(index, 1);
+                saveToCloud();
+            }
+        }
+
+        // Add / Edit Recipe Setup
+        window.addRecipe = function(e) {
+            e.preventDefault();
+            const cakeCode = document.getElementById('cake-code').value.trim().toUpperCase();
+            const cakeName = document.getElementById('cake-name').value.trim();
+            const editIndex = document.getElementById('edit-recipe-index').value;
+            const ingredients = {};
+
+            inventory.forEach(item => {
+                const inputEl = document.getElementById(`recipe-input-${item.code}`);
+                if(inputEl && inputEl.value) {
+                    ingredients[item.code] = parseFloat(inputEl.value);
+                }
+            });
+
+            if(Object.keys(ingredients).length === 0) {
+                alert("Please add quantities for at least one raw material!");
+                return;
+            }
+
+            if(editIndex !== "") {
+                recipes[parseInt(editIndex)] = { code: cakeCode, name: cakeName, ingredients };
+                cancelRecipeEdit();
+            } else {
+                recipes.push({ code: cakeCode, name: cakeName, ingredients });
+            }
+
+            document.getElementById('recipe-form').reset();
+            saveToCloud();
+        }
+
+        // Edit Recipe Trigger
+        window.editRecipe = function(index) {
+            const recipe = recipes[index];
+            document.getElementById('edit-recipe-index').value = index;
+            document.getElementById('cake-code').value = recipe.code;
+            document.getElementById('cake-name').value = recipe.name;
+
+            inventory.forEach(item => {
+                const inputEl = document.getElementById(`recipe-input-${item.code}`);
+                if(inputEl) {
+                    inputEl.value = recipe.ingredients[item.code] || "";
+                }
+            });
+
+            document.getElementById('form-recipe-title').innerText = "📝 Edit Recipe Layout";
+            document.getElementById('btn-recipe-save').innerText = "Update Recipe Layout";
+            document.getElementById('btn-recipe-cancel').classList.remove('hidden');
+        }
+
+        window.cancelRecipeEdit = function() {
+            document.getElementById('edit-recipe-index').value = "";
+            document.getElementById('recipe-form').reset();
+            document.getElementById('form-recipe-title').innerText = "🍰 Create New Recipe (Per 1 Zur)";
+            document.getElementById('btn-recipe-save').innerText = "Save Recipe";
+            document.getElementById('btn-recipe-cancel').classList.add('hidden');
+            updateUI();
+        }
+
+        // Delete Recipe Layout Link
+        window.deleteRecipe = function(index) {
+            if(confirm(`Delete recipe "${recipes[index].name}" completely?`)) {
+                recipes.splice(index, 1);
+                saveToCloud();
+            }
+        }
+
+        // CSV File Bulk Import Processing Logic Parser
+        window.importCSVData = function() {
+            const fileInput = document.getElementById('csv-file-input');
+            const file = fileInput.files[0];
+            const currentDateStamp = document.getElementById('report-date-picker').value;
+
+            if (!file) {
+                alert("Please pick a valid CSV file first!");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const lines = text.split('\n');
+                let rawAddedCount = 0;
+                let recipeTrackMap = {};
+
+                lines.forEach(line => {
+                    const cols = line.split(',').map(c => c.trim());
+                    if(cols.length < 5) return;
+
+                    // Row Type 1: Raw Materials
+                    if(cols[0].toLowerCase() === "material") {
+                        const code = cols[1].toUpperCase();
+                        const name = cols[2];
+                        const unit = cols[3];
+                        const qty = parseFloat(cols[4]) || 0;
+
+                        const existing = inventory.find(i => i.code === code);
+                        if(existing) {
+                            existing.initial += qty; existing.current += qty;
+                        } else {
+                            inventory.push({ code, name, unit, initial: qty, current: qty });
+                        }
+                        rawAddedCount++;
+                    }
+
+                    // Row Type 2: Recipes Bulk Layout Format
+                    if(cols[0].toLowerCase() === "recipe") {
+                        const rCode = cols[1].toUpperCase();
+                        const rName = cols[2];
+                        const mCode = cols[3].toUpperCase();
+                        const reqQty = parseFloat(cols[4]) || 0;
+
+                        if(!recipeTrackMap[rCode]) {
+                            recipeTrackMap[rCode] = { code: rCode, name: rName, ingredients: {} };
+                        }
+                        recipeTrackMap[rCode].ingredients[mCode] = reqQty;
+                    }
+                });
+
+                // Merge imported recipes into global arrays
+                for (const [rc, rObj] of Object.entries(recipeTrackMap)) {
+                    const exactRecipeIdx = recipes.findIndex(r => r.code === rc);
+                    if(exactRecipeIdx > -1) {
+                        recipes[exactRecipeIdx] = rObj;
+                    } else {
+                        recipes.push(rObj);
+                    }
+                }
+
+                if(rawAddedCount > 0 || Object.keys(recipeTrackMap).length > 0) {
+                    logs.push({ date: currentDateStamp, type: "restock", details: `Imported Bulk data file successfully.` });
+                    alert(`✅ Bulk Import Completed successfully!`);
+                    fileInput.value = "";
+                    saveToCloud();
+                } else {
+                    alert("⚠️ No valid data rows found inside the file template structure.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Download Template Generator
+        window.downloadSampleCSV = function() {
+            const csvContent = "data:text/csv;charset=utf-8," 
+                + "material,RM-001,Flour,kg,100\n"
+                + "material,RM-002,Butter,kg,50\n"
+                + "recipe,PRM-001,English Cake,RM-001,0.833\n"
+                + "recipe,PRM-001,English Cake,RM-002,0.133";
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "bakery_import_template.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Daily Production Calculation
+        window.calculateProduction = function(e) {
+            e.preventDefault();
+            let tempInventory = JSON.parse(JSON.stringify(inventory));
+            let errorOccurred = false;
+            const currentDateStamp = document.getElementById('report-date-picker').value;
+            let tempLogs = [...logs];
+
+            recipes.forEach((recipe, index) => {
+                const prodInput = document.getElementById(`prod-input-${index}`);
+                const rounds = parseFloat(prodInput.value) || 0;
+
+                if(rounds > 0) {
+                    for (const [matCode, reqQtyPerRound] of Object.entries(recipe.ingredients)) {
+                        const invItem = tempInventory.find(item => item.code === matCode);
+                        if(invItem) {
+                            const totalNeeded = reqQtyPerRound * rounds;
+                            if(invItem.current >= totalNeeded) {
+                                invItem.current -= totalNeeded;
+                            } else {
+                                alert(`⚠️ Low Stock Alert: Not enough "${invItem.name}" for ${rounds} Zur/Round(s)!`);
+                                errorOccurred = true; break;
+                            }
+                        }
+                    }
+                    if (!errorOccurred) {
+                        tempLogs.push({ date: currentDateStamp, type: "production", details: `Baked ${rounds} Zur of ${recipe.name} (${recipe.code})` });
+                    }
+                }
+            });
+
+            if(!errorOccurred) {
+                inventory = tempInventory; logs = tempLogs;
+                alert("✅ Daily production processed & stock auto-deducted successfully!");
+                document.getElementById('production-form').reset();
+                saveToCloud();
+            }
+        }
+
+        // Render History Logs View
+        window.renderHistoryLogs = function() {
+            const selectedDate = document.getElementById('report-date-picker').value;
+            const prodListContainer = document.getElementById('history-production-list');
+            const restockListContainer = document.getElementById('history-restock-list');
+
+            prodListContainer.innerHTML = ''; restockListContainer.innerHTML = '';
+            const filteredLogs = logs.filter(log => log.date === selectedDate);
+            const productionLogs = filteredLogs.filter(l => l.type === "production");
+            const restockLogs = filteredLogs.filter(l => l.type === "restock");
+
+            if (productionLogs.length === 0) {
+                prodListContainer.innerHTML = `<li class="text-xs text-slate-400 italic">No production recorded.</li>`;
+            } else {
+                productionLogs.forEach(l => { prodListContainer.innerHTML += `<li>🔹 ${l.details}</li>`; });
+            }
+
+            if (restockLogs.length === 0) {
+                restockListContainer.innerHTML = `<li class="text-xs text-slate-400 italic">No restocks made.</li>`;
+            } else {
+                restockLogs.forEach(l => { restockListContainer.innerHTML += `<li>✅ ${l.details}</li>`; });
+            }
+        }
+
+        // Predefined Instant Sample Data Setup
+        window.loadSampleData = function() {
+            if(confirm("Load predefined English Cake configs?")) {
+                inventory = [
+                    { code: "RM-001", name: "Flour", unit: "kg", initial: 50, current: 50 },
+                    { code: "RM-002", name: "Butter", unit: "kg", initial: 20, current: 20 },
+                    { code: "RM-003", name: "Sugar", unit: "kg", initial: 40, current: 40 },
+                    { code: "RM-004", name: "Milk", unit: "L", initial: 30, current: 30 },
+                    { code: "RM-005", name: "Oil", unit: "L", initial: 20, current: 20 },
+                    { code: "RM-006", name: "Salt", unit: "kg", initial: 5, current: 5 },
+                    { code: "RM-007", name: "Baking Powder", unit: "kg", initial: 10, current: 10 },
+                    { code: "RM-008", name: "Vanilla", unit: "kg", initial: 5, current: 5 },
+                    { code: "RM-009", name: "Egg", unit: "Pcs", initial: 500, current: 500 },
+                    { code: "RM-010", name: "Lemon", unit: "kg", initial: 10, current: 10 }
+                ];
+                recipes = [{
+                    code: "PRM-001", name: "English Cake",
+                    ingredients: { "RM-001": 0.833, "RM-002": 0.133, "RM-003": 0.45, "RM-004": 0.5, "RM-005": 0.2, "RM-006": 0.001, "RM-007": 0.033, "RM-008": 0.006, "RM-009": 10, "RM-010": 0.08 }
+                }];
+                saveToCloud();
+            }
+        }
+
+        window.clearAllData = function() {
+            if(confirm("Wipe everything completely?")) {
+                inventory = []; recipes = []; logs = []; saveToCloud();
+            }
+        }
+
+        // Interface UI View Synchronization Sync
+        function updateUI() {
+            const tableBody = document.getElementById('inventory-table-body');
+            tableBody.innerHTML = inventory.length === 0 ? 
+                `<tr><td colspan="5" class="p-6 text-center text-slate-400 italic">No materials registered. Click 'Load English Cake Setup' or upload CSV.</td></tr>` : '';
+            
+            inventory.forEach((item, idx) => {
+                const isLow = item.current < item.initial * 0.2;
+                tableBody.innerHTML += `
+                    <tr class="hover:bg-slate-50/80 border-b border-slate-100 transition">
+                        <td class="p-3 font-mono font-semibold text-amber-700">${item.code}</td>
+                        <td class="p-3 font-semibold text-slate-700">${item.name}</td>
+                        <td class="p-3 text-slate-500">${item.initial}</td>
+                        <td class="p-3 font-bold ${isLow ? 'text-red-500 bg-red-50' : 'text-emerald-600'}">${item.current} <span class="text-xs font-normal text-slate-400">${item.unit}</span></td>
+                        <td class="p-3 text-center space-x-2">
+                            <button onclick="editMaterial(${idx})" class="text-blue-500 hover:underline text-xs font-semibold">Edit</button>
+                            <button onclick="deleteMaterial(${idx})" class="text-red-500 hover:underline text-xs font-semibold">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            const recipeInputsContainer = document.getElementById('recipe-ingredients-inputs');
+            recipeInputsContainer.innerHTML = inventory.length === 0 ? 
+                `<p class="text-xs text-red-400 italic">Add raw materials first!</p>` : '<p class="text-xs text-slate-500 font-semibold mb-1">Ingredients needed per 1 Zur:</p>';
+            
+            inventory.forEach(item => {
+                recipeInputsContainer.innerHTML += `
+                    <div class="flex items-center justify-between text-sm bg-slate-50 p-2 rounded-xl border border-slate-100">
+                        <span class="font-medium text-slate-600">${item.name} (${item.code})</span>
+                        <input type="number" step="any" id="recipe-input-${item.code}" placeholder="Qty (${item.unit})" class="w-24 p-1 border rounded-lg bg-white text-right text-xs focus:outline-amber-500">
+                    </div>
+                `;
+            });
+
+            const recipesList = document.getElementById('recipes-list');
+            recipesList.innerHTML = recipes.length === 0 ? `<p class="text-sm text-slate-400 italic col-span-2">No recipes registered yet.</p>` : '';
+            
+            recipes.forEach((recipe, idx) => {
+                let ingredientsText = '';
+                for (const [code, qty] of Object.entries(recipe.ingredients)) {
+                    const matchedItem = inventory.find(i => i.code === code);
+                    const name = matchedItem ? matchedItem.name : code;
+                    ingredientsText += `<span class="bg-amber-50 text-amber-800 text-xs px-2 py-0.5 rounded border border-amber-100 m-0.5 inline-block">${name}: ${qty}</span>`;
+                }
+                recipesList.innerHTML += `
+                    <div class="p-4 border border-slate-100 rounded-2xl bg-white shadow-sm">
+                        <div class="flex justify-between items-center border-b border-slate-50 pb-2 mb-2">
+                            <h4 class="font-bold text-slate-800">🎂 ${recipe.name}</h4>
+                            <span class="text-xs font-mono bg-amber-100 text-amber-900 px-2 rounded font-bold">${recipe.code}</span>
+                        </div>
+                        <div class="flex flex-wrap mb-3">${ingredientsText}</div>
+                        <div class="flex justify-end space-x-3 border-t border-slate-50 pt-2">
+                            <button onclick="editRecipe(${idx})" class="text-blue-500 hover:underline text-xs font-semibold">Edit Layout</button>
+                            <button onclick="deleteRecipe(${idx})" class="text-red-500 hover:underline text-xs font-semibold">Delete Recipe</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const prodInputsContainer = document.getElementById('production-inputs');
+            prodInputsContainer.innerHTML = recipes.length === 0 ? `<p class="text-sm text-slate-400 italic">Please register a recipe first</p>` : '';
+            recipes.forEach((recipe, index) => {
+                prodInputsContainer.innerHTML += `
+                    <div class="flex justify-between items-center bg-slate-50 p-2 rounded-xl border border-slate-100">
+                        <div>
+                            <span class="text-sm font-semibold text-slate-700">${recipe.name}</span>
+                            <p class="text-xs font-mono text-slate-400">${recipe.code}</p>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <input type="number" step="any" id="prod-input-${index}" placeholder="0" class="w-20 p-1 border rounded-lg text-center text-sm bg-white focus:outline-emerald-500">
+                            <span class="text-xs text-slate-400 font-medium">Zur</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+    </script>
+</body>
+</html>
